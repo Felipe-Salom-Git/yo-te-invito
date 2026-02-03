@@ -1,207 +1,367 @@
+/**
+ * Shared Zod Schemas - Aligned with Prisma Schema
+ * Standard: UPPERCASE for enums (matching database)
+ */
+
 import { z } from 'zod';
 
-// User schemas
-export const roleSchema = z.enum(['admin', 'productora', 'user']);
+// ============================================
+// USER SCHEMAS
+// ============================================
+
+export const roleSchema = z.enum(['ADMIN', 'PRODUCTORA', 'RRPP', 'SCANNER', 'USER']);
 
 export const userSchema = z.object({
     id: z.string().cuid(),
     email: z.string().email(),
-    name: z.string().min(1),
+    firstName: z.string().min(1),
+    lastName: z.string().min(1),
+    dni: z.string().optional().nullable(),
+    phone: z.string().optional().nullable(),
     role: roleSchema,
+    isActive: z.boolean(),
+    lastLogin: z.date().optional().nullable(),
     createdAt: z.date(),
     updatedAt: z.date(),
 });
 
-export const createUserSchema = z.object({
-    email: z.string().email(),
-    name: z.string().min(1),
-    password: z.string().min(8),
-    role: roleSchema.default('user'),
-});
-
 export const loginSchema = z.object({
-    email: z.string().email(),
-    password: z.string().min(1),
+    email: z.string().email('Email inválido'),
+    password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
 });
 
-// Event schemas
-export const eventStatusSchema = z.enum([
-    'pendiente',
-    'aprobado',
-    'pausado',
-    'cancelado',
-]);
+export const registerSchema = z.object({
+    email: z.string().email('Email inválido'),
+    password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
+    firstName: z.string().min(2, 'El nombre debe tener al menos 2 caracteres'),
+    lastName: z.string().min(2, 'El apellido debe tener al menos 2 caracteres'),
+    dni: z.string().optional(),
+    phone: z.string().optional(),
+});
+
+// ============================================
+// EVENT SCHEMAS
+// ============================================
 
 export const eventSchema = z.object({
     id: z.string().cuid(),
     name: z.string().min(1),
-    description: z.string().nullable(),
-    date: z.date(),
-    location: z.string().min(1),
-    capacity: z.number().int().positive(),
-    status: eventStatusSchema,
-    imageUrl: z.string().url().nullable(),
-    category: z.string().nullable(),
-    featured: z.boolean(),
-    productoraId: z.string().cuid(),
+    description: z.string().optional().nullable(),
+    venue: z.string().min(1),
+    address: z.string().min(1),
+    city: z.string().min(1),
+    province: z.string().min(1),
+    country: z.string().default('Argentina'),
+    startDate: z.date(),
+    endDate: z.date().optional().nullable(),
+    imageUrl: z.string().url().optional().nullable(),
+    bannerUrl: z.string().url().optional().nullable(),
+    isActive: z.boolean(),
+    isPublished: z.boolean(),
+    capacity: z.number().int().positive().optional().nullable(),
+    minAge: z.number().int().min(0).max(100).optional().nullable(),
+    createdById: z.string().cuid(),
     createdAt: z.date(),
     updatedAt: z.date(),
 });
 
 export const createEventSchema = z.object({
-    name: z.string().min(1, 'El nombre es requerido'),
+    name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres'),
     description: z.string().optional(),
-    date: z.string().datetime(),
-    location: z.string().min(1, 'La ubicación es requerida'),
-    capacity: z.number().int().positive('La capacidad debe ser positiva'),
-    imageUrl: z.string().url().optional(),
-    category: z.string().optional(),
-    featured: z.boolean().default(false),
+    venue: z.string().min(3, 'El venue es requerido'),
+    address: z.string().min(3, 'La dirección es requerida'),
+    city: z.string().min(2, 'La ciudad es requerida'),
+    province: z.string().min(2, 'La provincia es requerida'),
+    country: z.string().default('Argentina'),
+    startDate: z.string().datetime('Fecha de inicio inválida'),
+    endDate: z.string().datetime('Fecha de fin inválida').optional(),
+    imageUrl: z.string().url('URL de imagen inválida').optional(),
+    bannerUrl: z.string().url('URL de banner inválida').optional(),
+    capacity: z.number().int().positive('La capacidad debe ser positiva').optional(),
+    minAge: z.number().int().min(0).max(100).optional(),
 });
 
 export const updateEventSchema = createEventSchema.partial();
 
-export const updateEventStatusSchema = z.object({
-    status: eventStatusSchema,
-});
+// ============================================
+// TANDA SCHEMAS
+// ============================================
 
-// Tanda schemas
 export const tandaSchema = z.object({
     id: z.string().cuid(),
+    eventId: z.string().cuid(),
     name: z.string().min(1),
+    description: z.string().optional().nullable(),
     price: z.number().positive(),
-    quota: z.number().int().positive(),
-    eventId: z.string().cuid(),
-    createdAt: z.date(),
-});
-
-export const createTandaSchema = z.object({
-    name: z.string().min(1, 'El nombre de la tanda es requerido'),
-    price: z.number().positive('El precio debe ser positivo'),
-    quota: z.number().int().positive('El cupo debe ser positivo'),
-});
-
-// Ticket schemas
-export const ticketStatusSchema = z.enum([
-    'RESERVED',
-    'PENDING_PAYMENT',
-    'PAID',
-    'ACTIVE',
-    'USED',
-    'REVOKED',
-    'TRANSFERRED',
-    'EXPIRED',
-    'FAILED',
-]);
-
-export const ticketSchema = z.object({
-    id: z.string().cuid(),
-    orderId: z.string().cuid(),
-    eventId: z.string().cuid(),
-    tandaId: z.string().cuid(),
-    status: ticketStatusSchema,
-    qrCode: z.string().nullable(),
-    qrCodeUrl: z.string().url().nullable(),
-    usedAt: z.date().nullable(),
-    validatedBy: z.string().cuid().nullable(),
-    transferredFrom: z.string().cuid().nullable(),
-    transferredTo: z.string().cuid().nullable(),
-    transferredAt: z.date().nullable(),
+    currency: z.string().default('ARS'),
+    capacity: z.number().int().positive(),
+    available: z.number().int().nonnegative(),
+    saleStart: z.date(),
+    saleEnd: z.date(),
+    isActive: z.boolean(),
+    order: z.number().int().default(0),
     createdAt: z.date(),
     updatedAt: z.date(),
 });
 
-// Order schemas
+export const createTandaSchema = z.object({
+    name: z.string().min(2, 'El nombre es requerido'),
+    description: z.string().optional(),
+    price: z.number().positive('El precio debe ser positivo'),
+    currency: z.string().default('ARS'),
+    capacity: z.number().int().positive('La capacidad debe ser positiva'),
+    saleStart: z.string().datetime('Fecha de inicio inválida'),
+    saleEnd: z.string().datetime('Fecha de fin inválida'),
+    order: z.number().int().default(0),
+});
+
+// ============================================
+// TICKET SCHEMAS
+// ============================================
+
+export const ticketStatusSchema = z.enum([
+    'EMITIDO',
+    'ACTIVO',
+    'EN_VALIDACION',
+    'VALIDADO',
+    'BLOQUEADO',
+    'ANULADO',
+    'REVOCADO',
+]);
+
+export const ticketSchema = z.object({
+    id: z.string().cuid(),
+    eventId: z.string().cuid(),
+    tandaId: z.string().cuid().optional().nullable(),
+    orderId: z.string().cuid().optional().nullable(),
+    ownerId: z.string().cuid().optional().nullable(),
+    code: z.string(),
+    qrData: z.string(),
+    status: ticketStatusSchema,
+    price: z.number().positive(),
+    currency: z.string(),
+    holderName: z.string().optional().nullable(),
+    holderDni: z.string().optional().nullable(),
+    holderEmail: z.string().email().optional().nullable(),
+    validatedAt: z.date().optional().nullable(),
+    validatedBy: z.string().cuid().optional().nullable(),
+    isTransferable: z.boolean(),
+    metadata: z.any().optional(),
+    createdAt: z.date(),
+    updatedAt: z.date(),
+});
+
+export const revokeTicketSchema = z.object({
+    reason: z.string().min(5, 'El motivo debe tener al menos 5 caracteres'),
+});
+
+// ============================================
+// ORDER SCHEMAS
+// ============================================
+
+export const orderStatusSchema = z.enum(['PENDING', 'CONFIRMED', 'CANCELLED', 'EXPIRED']);
+
 export const orderSchema = z.object({
     id: z.string().cuid(),
     userId: z.string().cuid(),
-    eventId: z.string().cuid(),
-    status: ticketStatusSchema,
-    quantity: z.number().int().positive(),
-    totalAmount: z.number().positive(),
-    paymentGateway: z.enum(['getnet', 'mercadopago']).nullable(),
-    paymentId: z.string().nullable(),
-    paidAt: z.date().nullable(),
-    invoiceId: z.string().cuid().nullable(),
-    expiresAt: z.date(),
+    orderNumber: z.string(),
+    status: orderStatusSchema,
+    subtotal: z.number().positive(),
+    fees: z.number().nonnegative(),
+    total: z.number().positive(),
+    currency: z.string(),
+    expiresAt: z.date().optional().nullable(),
+    metadata: z.any().optional(),
     createdAt: z.date(),
     updatedAt: z.date(),
 });
 
 export const createOrderSchema = z.object({
-    eventId: z.string().cuid(),
-    tandaId: z.string().cuid(),
-    quantity: z.number().int().positive().max(10, 'Máximo 10 entradas por compra'),
+    holdId: z.string().cuid('ID de hold inválido'),
+    buyerData: z.object({
+        firstName: z.string().min(2, 'El nombre es requerido'),
+        lastName: z.string().min(2, 'El apellido es requerido'),
+        email: z.string().email('Email inválido'),
+        dni: z.string().optional(),
+        phone: z.string().optional(),
+    }),
 });
 
-// Payment schemas
-export const paymentGatewaySchema = z.enum(['getnet', 'mercadopago']);
+// ============================================
+// PAYMENT SCHEMAS
+// ============================================
 
-export const paymentStatusSchema = z.enum([
-    'pending',
-    'approved',
-    'rejected',
-    'cancelled',
-]);
+export const paymentStatusSchema = z.enum(['PENDING', 'APPROVED', 'FAILED']);
+
+export const paymentGatewaySchema = z.enum(['mercadopago', 'getnet']);
 
 export const paymentSchema = z.object({
     id: z.string().cuid(),
     orderId: z.string().cuid(),
-    gateway: paymentGatewaySchema,
-    gatewayPaymentId: z.string(),
+    paymentMethod: z.string(),
+    externalId: z.string().optional().nullable(),
+    status: paymentStatusSchema,
     amount: z.number().positive(),
     currency: z.string(),
-    status: paymentStatusSchema,
-    metadata: z.record(z.any()),
+    payerEmail: z.string().email().optional().nullable(),
+    payerName: z.string().optional().nullable(),
+    payerDni: z.string().optional().nullable(),
+    metadata: z.any().optional(),
+    errorMessage: z.string().optional().nullable(),
+    paidAt: z.date().optional().nullable(),
     createdAt: z.date(),
     updatedAt: z.date(),
 });
 
 export const createPaymentSchema = z.object({
-    orderId: z.string().cuid(),
-    gateway: paymentGatewaySchema,
+    orderId: z.string().cuid('ID de orden inválido'),
+    paymentMethod: z.string().optional(),
 });
 
-// Invoice schemas
-export const invoiceSchema = z.object({
-    id: z.string().cuid(),
-    orderId: z.string().cuid(),
-    invoiceNumber: z.string(),
-    pdfUrl: z.string().url(),
-    amount: z.number().positive(),
-    createdAt: z.date(),
+// ============================================
+// STOCK HOLD SCHEMAS
+// ============================================
+
+export const holdStockSchema = z.object({
+    eventId: z.string().cuid('ID de evento inválido'),
+    tandaId: z.string().cuid('ID de tanda inválido'),
+    quantity: z.number().int().min(1).max(10, 'Máximo 10 tickets por transacción'),
 });
 
-// Resale schemas
-export const resaleStatusSchema = z.enum([
-    'PENDING',
-    'COMPLETED',
-    'CANCELLED',
-    'EXPIRED',
+export const releaseStockSchema = z.object({
+    holdId: z.string().cuid('ID de hold inválido'),
+});
+
+// ============================================
+// SCANNER SCHEMAS
+// ============================================
+
+export const scanResultSchema = z.enum([
+    'success',
+    'already_used',
+    'invalid',
+    'revoked',
+    'blocked',
+    'not_active',
+    'too_early',
 ]);
 
-export const resaleSchema = z.object({
+export const validateTicketSchema = z.object({
+    qrData: z.string().optional(),
+    ticketId: z.string().cuid('ID de ticket inválido').optional(),
+    location: z.string().optional(),
+}).refine(data => data.qrData || data.ticketId, {
+    message: 'Se debe proporcionar qrData o ticketId',
+});
+
+export const searchTicketSchema = z.object({
+    dni: z.string().optional(),
+    name: z.string().optional(),
+    email: z.string().email('Email inválido').optional(),
+}).refine(data => data.dni || data.name || data.email, {
+    message: 'Se debe proporcionar al menos un parámetro de búsqueda',
+});
+
+export const scanLogSchema = z.object({
+    id: z.string().cuid(),
+    ticketId: z.string().cuid(),
+    eventId: z.string().cuid(),
+    scannerId: z.string().cuid(),
+    scanResult: z.string(),
+    location: z.string().optional().nullable(),
+    deviceInfo: z.any().optional(),
+    notes: z.string().optional().nullable(),
+    metadata: z.any().optional(),
+    scannedAt: z.date(),
+});
+
+// ============================================
+// RESALE SCHEMAS
+// ============================================
+
+export const resaleStatusSchema = z.enum(['AVAILABLE', 'SOLD', 'CANCELLED', 'EXPIRED']);
+
+export const resaleListingSchema = z.object({
     id: z.string().cuid(),
     ticketId: z.string().cuid(),
     sellerId: z.string().cuid(),
-    buyerId: z.string().cuid().nullable(),
-    newBuyerEmail: z.string().email(),
-    originalPrice: z.number().positive(),
-    platformFee: z.number().nonnegative(),
-    sellerRefund: z.number().nonnegative(),
+    buyerId: z.string().cuid().optional().nullable(),
+    price: z.number().positive(),
+    currency: z.string(),
     status: resaleStatusSchema,
-    expiresAt: z.date(),
-    completedAt: z.date().nullable(),
+    listedAt: z.date(),
+    soldAt: z.date().optional().nullable(),
+    expiresAt: z.date().optional().nullable(),
+    notes: z.string().optional().nullable(),
+    metadata: z.any().optional(),
     createdAt: z.date(),
     updatedAt: z.date(),
 });
 
-export const createResaleSchema = z.object({
-    ticketId: z.string().cuid(),
-    newBuyerEmail: z.string().email(),
+export const listResaleSchema = z.object({
+    ticketId: z.string().cuid('ID de ticket inválido'),
+    price: z.number().positive('El precio debe ser positivo'),
+    expiresAt: z.string().datetime('Fecha de expiración inválida').optional(),
 });
 
-// Scanner schemas
+export const buyResaleSchema = z.object({
+    listingId: z.string().cuid('ID de listing inválido'),
+    buyerData: z.object({
+        firstName: z.string().min(2, 'El nombre es requerido'),
+        lastName: z.string().min(2, 'El apellido es requerido'),
+        email: z.string().email('Email inválido'),
+        dni: z.string().optional(),
+    }),
+});
+
+// ============================================
+// AUDIT LOG SCHEMAS
+// ============================================
+
+export const auditLogSchema = z.object({
+    id: z.string().cuid(),
+    userId: z.string().cuid(),
+    action: z.string(),
+    entity: z.string(),
+    entityId: z.string(),
+    oldValue: z.any().optional(),
+    newValue: z.any().optional(),
+    reason: z.string().optional().nullable(),
+    ipAddress: z.string().optional().nullable(),
+    userAgent: z.string().optional().nullable(),
+    metadata: z.any().optional(),
+    createdAt: z.date(),
+});
+
+// ============================================
+// LEDGER SCHEMAS
+// ============================================
+
+export const ledgerEntryTypeSchema = z.enum([
+    'ticket_created',
+    'ticket_activated',
+    'ticket_validated',
+    'ticket_transferred',
+    'ticket_revoked',
+]);
+
+export const ledgerEntrySchema = z.object({
+    id: z.string().cuid(),
+    eventId: z.string().cuid(),
+    ticketId: z.string().cuid().optional().nullable(),
+    entryType: z.string(),
+    previousHash: z.string().optional().nullable(),
+    currentHash: z.string(),
+    data: z.any(),
+    signature: z.string().optional().nullable(),
+    verified: z.boolean(),
+    createdAt: z.date(),
+});
+
+// ============================================
+// QR PAYLOAD SCHEMA
+// ============================================
+
 export const qrPayloadSchema = z.object({
     ticketId: z.string().cuid(),
     eventId: z.string().cuid(),
@@ -209,29 +369,19 @@ export const qrPayloadSchema = z.object({
     nonce: z.string(),
 });
 
-export const validateTicketSchema = z.object({
-    qrCodeData: z.string().min(1),
-    eventId: z.string().cuid(),
+// ============================================
+// PAGINATION SCHEMAS
+// ============================================
+
+export const paginationSchema = z.object({
+    page: z.coerce.number().int().positive().default(1),
+    limit: z.coerce.number().int().positive().max(100).default(10),
 });
 
-export const scanLogSchema = z.object({
-    id: z.string().uuid(),
-    ticketId: z.string().cuid(),
-    eventId: z.string().cuid(),
-    validatorId: z.string().cuid(),
-    scannedAt: z.date(),
-    status: z.enum(['success', 'failed', 'duplicate']),
-    failureReason: z.string().nullable(),
-    syncStatus: z.enum(['pending', 'synced']),
-    createdAt: z.date(),
-});
-
-export const syncScanSchema = z.object({
-    id: z.string().uuid(),
-    ticketId: z.string().cuid(),
-    eventId: z.string().cuid(),
-    validatorId: z.string().cuid(),
-    scannedAt: z.date(),
-    status: z.enum(['success', 'failed', 'duplicate']),
-    failureReason: z.string().nullable(),
+export const eventFiltersSchema = z.object({
+    city: z.string().optional(),
+    isActive: z.coerce.boolean().optional(),
+    isPublished: z.coerce.boolean().optional(),
+    minDate: z.string().datetime().optional(),
+    maxDate: z.string().datetime().optional(),
 });
