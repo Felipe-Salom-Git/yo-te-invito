@@ -1,0 +1,485 @@
+// Prisma Schema - Yo Te Invito
+// Database: PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum UserRole {
+  ADMIN      // Administrador del sistema
+  PRODUCTORA // Productora de eventos
+  RRPP       // Relaciones públicas
+  SCANNER    // Personal de puerta
+  USER       // Usuario final
+}
+
+enum TicketStatus {
+  EMITIDO       // Ticket emitido pero no pagado
+  ACTIVO        // Ticket pagado y válido
+  EN_VALIDACION // En proceso de validación en puerta
+  VALIDADO      // Validado y usado
+  BLOQUEADO     // Bloqueado temporalmente
+  ANULADO       // Anulado por el usuario
+  REVOCADO      // Revocado por administrador
+}
+
+enum PaymentStatus {
+  PENDING   // Pendiente de pago
+  APPROVED  // Aprobado
+  FAILED    // Fallido
+}
+
+enum OrderStatus {
+  PENDING    // Orden creada, esperando pago
+  CONFIRMED  // Pago confirmado
+  CANCELLED  // Cancelada
+  EXPIRED    // Expirada (timeout)
+}
+
+enum ResaleStatus {
+  AVAILABLE  // Disponible para compra
+  SOLD       // Vendido
+  CANCELLED  // Cancelado por el vendedor
+  EXPIRED    // Expirado
+}
+
+// ============================================
+// USER & AUTHENTICATION
+// ============================================
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  dni       String?  @unique
+  phone     String?
+  role      UserRole @default(USER)
+  
+  // Metadata
+  isActive  Boolean  @default(true)
+  lastLogin DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  eventsCreated    Event[]           @relation("EventCreator")
+  orders           Order[]
+  ticketsOwned     Ticket[]          @relation("TicketOwner")
+  scansPerformed   ScanLog[]         @relation("Scanner")
+  auditLogs        AuditLog[]
+  resaleListings   ResaleListing[]   @relation("Seller")
+  resalePurchases  ResaleListing[]   @relation("Buyer")
+
+  @@index([email])
+  @@index([dni])
+  @@index([role])
+  @@map("users")
+}
+
+// ============================================
+// EVENTS & TANDAS
+// ============================================
+
+model Event {
+  id          String   @id @default(cuid())
+  name        String
+  description String?  @db.Text
+  venue       String
+  address     String
+  city        String
+  province    String
+  country     String   @default("Argentina")
+  
+  // Dates
+  startDate   DateTime
+  endDate     DateTime?
+  
+  // Media
+  imageUrl    String?
+  bannerUrl   String?
+  
+  // Metadata
+  isActive    Boolean  @default(true)
+  isPublished Boolean  @default(false)
+  capacity    Int?
+  minAge      Int?
+  
+  // Audit
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  createdBy      User            @relation("EventCreator", fields: [createdById], references: [id])
+  tandas         Tanda[]
+  tickets        Ticket[]
+  scanLogs       ScanLog[]
+  ledgerEntries  LedgerEntry[]
+
+  @@index([createdById])
+  @@index([startDate])
+  @@index([isActive])
+  @@index([isPublished])
+  @@index([city])
+  @@map("events")
+}
+
+model Tanda {
+  id          String   @id @default(cuid())
+  eventId     String
+  name        String   // Ej: "Preventa", "General", "VIP"
+  description String?
+  
+  // Pricing
+  price       Decimal  @db.Decimal(10, 2)
+  currency    String   @default("ARS")
+  
+  // Capacity
+  capacity    Int
+  available   Int      // Tickets disponibles
+  
+  // Dates
+  saleStart   DateTime
+  saleEnd     DateTime
+  
+  // Metadata
+  isActive    Boolean  @default(true)
+  order       Int      @default(0) // Orden de visualización
+  
+  // Audit
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  tickets     Ticket[]
+
+  @@index([eventId])
+  @@index([saleStart])
+  @@index([saleEnd])
+  @@index([isActive])
+  @@map("tandas")
+}
+
+// ============================================
+// TICKETS
+// ============================================
+
+model Ticket {
+  id          String       @id @default(cuid())
+  eventId     String
+  tandaId     String?
+  orderId     String?
+  ownerId     String?
+  
+  // Ticket Info
+  code        String       @unique // Código único del ticket
+  qrData      String       @unique // Data encriptada para QR
+  status      TicketStatus @default(EMITIDO)
+  
+  // Pricing
+  price       Decimal      @db.Decimal(10, 2)
+  currency    String       @default("ARS")
+  
+  // Holder Info (quien asiste)
+  holderName  String?
+  holderDni   String?
+  holderEmail String?
+  
+  // Validation
+  validatedAt DateTime?
+  validatedBy String?      // User ID del scanner
+  
+  // Metadata
+  isTransferable Boolean   @default(true)
+  metadata       Json?     // Datos adicionales flexibles
+  
+  // Audit
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  // Relations
+  event          Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  tanda          Tanda?          @relation(fields: [tandaId], references: [id])
+  order          Order?          @relation(fields: [orderId], references: [id])
+  owner          User?           @relation("TicketOwner", fields: [ownerId], references: [id])
+  scanLogs       ScanLog[]
+  resaleListing  ResaleListing?
+  ledgerEntries  LedgerEntry[]
+
+  @@index([eventId])
+  @@index([tandaId])
+  @@index([orderId])
+  @@index([ownerId])
+  @@index([code])
+  @@index([status])
+  @@index([holderDni])
+  @@index([createdAt])
+  @@map("tickets")
+}
+
+// ============================================
+// ORDERS & PAYMENTS
+// ============================================
+
+model Order {
+  id          String      @id @default(cuid())
+  userId      String
+  
+  // Order Info
+  orderNumber String      @unique // Número de orden visible
+  status      OrderStatus @default(PENDING)
+  
+  // Pricing
+  subtotal    Decimal     @db.Decimal(10, 2)
+  fees        Decimal     @db.Decimal(10, 2) @default(0)
+  total       Decimal     @db.Decimal(10, 2)
+  currency    String      @default("ARS")
+  
+  // Expiration
+  expiresAt   DateTime?   // Para el StockHold
+  
+  // Metadata
+  metadata    Json?
+  
+  // Audit
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Relations
+  user        User        @relation(fields: [userId], references: [id])
+  tickets     Ticket[]
+  payment     Payment?
+  stockHold   StockHold?
+
+  @@index([userId])
+  @@index([orderNumber])
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  orderId         String        @unique
+  
+  // Payment Info
+  paymentMethod   String        // Ej: "mercadopago", "getnet"
+  externalId      String?       // ID del gateway externo
+  status          PaymentStatus @default(PENDING)
+  
+  // Amounts
+  amount          Decimal       @db.Decimal(10, 2)
+  currency        String        @default("ARS")
+  
+  // Payment Details
+  payerEmail      String?
+  payerName       String?
+  payerDni        String?
+  
+  // Metadata
+  metadata        Json?         // Datos del gateway
+  errorMessage    String?
+  
+  // Audit
+  paidAt          DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  // Relations
+  order           Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([externalId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("payments")
+}
+
+// ============================================
+// STOCK MANAGEMENT
+// ============================================
+
+model StockHold {
+  id          String   @id @default(cuid())
+  orderId     String   @unique
+  eventId     String
+  tandaId     String?
+  
+  // Hold Info
+  quantity    Int
+  expiresAt   DateTime // 15 minutos por defecto
+  released    Boolean  @default(false)
+  
+  // Audit
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([eventId])
+  @@index([tandaId])
+  @@index([expiresAt])
+  @@index([released])
+  @@map("stock_holds")
+}
+
+// ============================================
+// SCANNING & VALIDATION
+// ============================================
+
+model ScanLog {
+  id          String   @id @default(cuid())
+  ticketId    String
+  eventId     String
+  scannerId   String   // User ID del scanner
+  
+  // Scan Info
+  scanResult  String   // "success", "already_used", "invalid", etc.
+  location    String?  // Ubicación del escaneo
+  deviceInfo  Json?    // Info del dispositivo
+  
+  // Metadata
+  notes       String?
+  metadata    Json?
+  
+  // Audit
+  scannedAt   DateTime @default(now())
+
+  // Relations
+  ticket      Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  scanner     User     @relation("Scanner", fields: [scannerId], references: [id])
+
+  @@index([ticketId])
+  @@index([eventId])
+  @@index([scannerId])
+  @@index([scannedAt])
+  @@index([scanResult])
+  @@map("scan_logs")
+}
+
+// ============================================
+// RESALE MARKETPLACE
+// ============================================
+
+model ResaleListing {
+  id          String        @id @default(cuid())
+  ticketId    String        @unique
+  sellerId    String
+  buyerId     String?
+  
+  // Pricing
+  price       Decimal       @db.Decimal(10, 2)
+  currency    String        @default("ARS")
+  
+  // Status
+  status      ResaleStatus  @default(AVAILABLE)
+  
+  // Dates
+  listedAt    DateTime      @default(now())
+  soldAt      DateTime?
+  expiresAt   DateTime?
+  
+  // Metadata
+  notes       String?
+  metadata    Json?
+  
+  // Audit
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Relations
+  ticket      Ticket        @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  seller      User          @relation("Seller", fields: [sellerId], references: [id])
+  buyer       User?         @relation("Buyer", fields: [buyerId], references: [id])
+
+  @@index([ticketId])
+  @@index([sellerId])
+  @@index([buyerId])
+  @@index([status])
+  @@index([listedAt])
+  @@map("resale_listings")
+}
+
+// ============================================
+// AUDIT & LEDGER
+// ============================================
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String
+  
+  // Action Info
+  action      String   // Ej: "ticket_revoked", "event_created"
+  entity      String   // Ej: "ticket", "event", "user"
+  entityId    String   // ID de la entidad afectada
+  
+  // Details
+  oldValue    Json?    // Estado anterior
+  newValue    Json?    // Estado nuevo
+  reason      String?  // Motivo de la acción
+  
+  // Context
+  ipAddress   String?
+  userAgent   String?
+  metadata    Json?
+  
+  // Audit
+  createdAt   DateTime @default(now())
+
+  // Relations
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([action])
+  @@index([entity])
+  @@index([entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model LedgerEntry {
+  id          String   @id @default(cuid())
+  eventId     String
+  ticketId    String?
+  
+  // Ledger Chain
+  entryType   String   // Ej: "ticket_created", "ticket_validated", "ticket_transferred"
+  previousHash String? // Hash de la entrada anterior
+  currentHash String   // Hash de esta entrada
+  
+  // Data
+  data        Json     // Datos de la transacción
+  
+  // Verification
+  signature   String?  // Firma digital (opcional)
+  verified    Boolean  @default(false)
+  
+  // Audit
+  createdAt   DateTime @default(now())
+
+  // Relations
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  ticket      Ticket?  @relation(fields: [ticketId], references: [id])
+
+  @@index([eventId])
+  @@index([ticketId])
+  @@index([entryType])
+  @@index([createdAt])
+  @@index([currentHash])
+  @@map("ledger_entries")
+}
