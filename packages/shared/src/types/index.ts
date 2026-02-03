@@ -53,7 +53,7 @@ export type TicketStatus =
 
 export interface Ticket {
     id: string;
-    reservationId: string;
+    orderId: string;
     eventId: string;
     tandaId: string;
     status: TicketStatus;
@@ -68,17 +68,16 @@ export interface Ticket {
     updatedAt: Date;
 }
 
-// Reservation types
-export interface Reservation {
+// Order types
+export interface Order {
     id: string;
     userId: string;
     eventId: string;
     status: TicketStatus;
     quantity: number;
     totalAmount: number;
-    paymentGateway: 'getnet' | 'mercadopago' | null;
+    paymentGateway: PaymentGateway | null;
     paymentId: string | null;
-    paymentProviderId: string | null;
     paidAt: Date | null;
     invoiceId: string | null;
     expiresAt: Date;
@@ -88,6 +87,21 @@ export interface Reservation {
 
 // Payment types
 export type PaymentGateway = 'getnet' | 'mercadopago';
+
+export type PaymentStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+export interface Payment {
+    id: string;
+    orderId: string;
+    gateway: PaymentGateway;
+    gatewayPaymentId: string;
+    amount: number;
+    currency: string;
+    status: PaymentStatus;
+    metadata: Record<string, any>;
+    createdAt: Date;
+    updatedAt: Date;
+}
 
 export interface PaymentProvider {
     createPayment(params: CreatePaymentParams): Promise<PaymentResponse>;
@@ -110,20 +124,20 @@ export interface CreatePaymentParams {
 
 export interface PaymentResponse {
     id: string;
-    status: 'pending' | 'approved' | 'rejected';
+    status: PaymentStatus;
     paymentUrl: string;
 }
 
 export interface PaymentConfirmation {
     id: string;
-    status: 'approved' | 'rejected';
+    status: PaymentStatus;
     metadata: Record<string, any>;
 }
 
 // Invoice types
 export interface Invoice {
     id: string;
-    reservationId: string;
+    orderId: string;
     invoiceNumber: string;
     pdfUrl: string;
     amount: number;
@@ -131,12 +145,13 @@ export interface Invoice {
 }
 
 // Resale types
-export type ResaleStatus = 'PENDING' | 'COMPLETED' | 'CANCELLED';
+export type ResaleStatus = 'PENDING' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED';
 
-export interface ResaleListing {
+export interface Resale {
     id: string;
     ticketId: string;
     sellerId: string;
+    buyerId: string | null;
     newBuyerEmail: string;
     originalPrice: number;
     platformFee: number;
@@ -163,10 +178,14 @@ export interface ValidationResult {
     usedAt?: Date;
 }
 
-export interface ScanRecord {
+export interface ScanLog {
     id: string;
     ticketId: string;
-    scannedAt: number;
+    eventId: string;
     validatorId: string;
+    scannedAt: Date;
+    status: 'success' | 'failed' | 'duplicate';
+    failureReason: string | null;
     syncStatus: 'pending' | 'synced';
+    createdAt: Date;
 }

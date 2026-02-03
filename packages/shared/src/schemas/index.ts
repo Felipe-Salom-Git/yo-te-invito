@@ -96,7 +96,7 @@ export const ticketStatusSchema = z.enum([
 
 export const ticketSchema = z.object({
     id: z.string().cuid(),
-    reservationId: z.string().cuid(),
+    orderId: z.string().cuid(),
     eventId: z.string().cuid(),
     tandaId: z.string().cuid(),
     status: ticketStatusSchema,
@@ -111,14 +111,8 @@ export const ticketSchema = z.object({
     updatedAt: z.date(),
 });
 
-// Reservation schemas
-export const createReservationSchema = z.object({
-    eventId: z.string().cuid(),
-    tandaId: z.string().cuid(),
-    quantity: z.number().int().positive().max(10, 'Máximo 10 entradas por compra'),
-});
-
-export const reservationSchema = z.object({
+// Order schemas
+export const orderSchema = z.object({
     id: z.string().cuid(),
     userId: z.string().cuid(),
     eventId: z.string().cuid(),
@@ -127,7 +121,6 @@ export const reservationSchema = z.object({
     totalAmount: z.number().positive(),
     paymentGateway: z.enum(['getnet', 'mercadopago']).nullable(),
     paymentId: z.string().nullable(),
-    paymentProviderId: z.string().nullable(),
     paidAt: z.date().nullable(),
     invoiceId: z.string().cuid().nullable(),
     expiresAt: z.date(),
@@ -135,26 +128,63 @@ export const reservationSchema = z.object({
     updatedAt: z.date(),
 });
 
+export const createOrderSchema = z.object({
+    eventId: z.string().cuid(),
+    tandaId: z.string().cuid(),
+    quantity: z.number().int().positive().max(10, 'Máximo 10 entradas por compra'),
+});
+
 // Payment schemas
 export const paymentGatewaySchema = z.enum(['getnet', 'mercadopago']);
 
+export const paymentStatusSchema = z.enum([
+    'pending',
+    'approved',
+    'rejected',
+    'cancelled',
+]);
+
+export const paymentSchema = z.object({
+    id: z.string().cuid(),
+    orderId: z.string().cuid(),
+    gateway: paymentGatewaySchema,
+    gatewayPaymentId: z.string(),
+    amount: z.number().positive(),
+    currency: z.string(),
+    status: paymentStatusSchema,
+    metadata: z.record(z.any()),
+    createdAt: z.date(),
+    updatedAt: z.date(),
+});
+
 export const createPaymentSchema = z.object({
-    reservationId: z.string().cuid(),
+    orderId: z.string().cuid(),
     gateway: paymentGatewaySchema,
 });
 
-// Resale schemas
-export const resaleStatusSchema = z.enum(['PENDING', 'COMPLETED', 'CANCELLED']);
-
-export const createResaleListingSchema = z.object({
-    ticketId: z.string().cuid(),
-    newBuyerEmail: z.string().email(),
+// Invoice schemas
+export const invoiceSchema = z.object({
+    id: z.string().cuid(),
+    orderId: z.string().cuid(),
+    invoiceNumber: z.string(),
+    pdfUrl: z.string().url(),
+    amount: z.number().positive(),
+    createdAt: z.date(),
 });
 
-export const resaleListingSchema = z.object({
+// Resale schemas
+export const resaleStatusSchema = z.enum([
+    'PENDING',
+    'COMPLETED',
+    'CANCELLED',
+    'EXPIRED',
+]);
+
+export const resaleSchema = z.object({
     id: z.string().cuid(),
     ticketId: z.string().cuid(),
     sellerId: z.string().cuid(),
+    buyerId: z.string().cuid().nullable(),
     newBuyerEmail: z.string().email(),
     originalPrice: z.number().positive(),
     platformFee: z.number().nonnegative(),
@@ -166,15 +196,42 @@ export const resaleListingSchema = z.object({
     updatedAt: z.date(),
 });
 
+export const createResaleSchema = z.object({
+    ticketId: z.string().cuid(),
+    newBuyerEmail: z.string().email(),
+});
+
 // Scanner schemas
+export const qrPayloadSchema = z.object({
+    ticketId: z.string().cuid(),
+    eventId: z.string().cuid(),
+    timestamp: z.number().int().positive(),
+    nonce: z.string(),
+});
+
 export const validateTicketSchema = z.object({
     qrCodeData: z.string().min(1),
     eventId: z.string().cuid(),
 });
 
+export const scanLogSchema = z.object({
+    id: z.string().uuid(),
+    ticketId: z.string().cuid(),
+    eventId: z.string().cuid(),
+    validatorId: z.string().cuid(),
+    scannedAt: z.date(),
+    status: z.enum(['success', 'failed', 'duplicate']),
+    failureReason: z.string().nullable(),
+    syncStatus: z.enum(['pending', 'synced']),
+    createdAt: z.date(),
+});
+
 export const syncScanSchema = z.object({
     id: z.string().uuid(),
     ticketId: z.string().cuid(),
-    scannedAt: z.number().int().positive(),
+    eventId: z.string().cuid(),
     validatorId: z.string().cuid(),
+    scannedAt: z.date(),
+    status: z.enum(['success', 'failed', 'duplicate']),
+    failureReason: z.string().nullable(),
 });
