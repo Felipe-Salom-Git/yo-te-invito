@@ -13,7 +13,7 @@ export const MOCK_EVENTS: Event[] = [
         id: '1',
         name: 'Fiesta Electrónica 2026',
         description: 'La mejor fiesta electrónica del año con los mejores DJs internacionales',
-        date: new Date('2026-03-15T22:00:00'),
+        date: '2026-03-15T22:00:00.000Z' as any,
         location: 'Club Niceto, Buenos Aires',
         capacity: 1000,
         status: 'publicado',
@@ -21,14 +21,14 @@ export const MOCK_EVENTS: Event[] = [
         category: 'Música',
         featured: true,
         productoraId: 'prod-1',
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: new Date().toISOString() as any,
+        updatedAt: new Date().toISOString() as any,
     },
     {
         id: '2',
         name: 'Tech Summit Argentina 2026',
         description: 'Conferencia de tecnología con speakers internacionales',
-        date: new Date('2026-04-10T09:00:00'),
+        date: '2026-04-10T09:00:00.000Z' as any,
         location: 'Centro de Convenciones, CABA',
         capacity: 2000,
         status: 'publicado',
@@ -36,14 +36,14 @@ export const MOCK_EVENTS: Event[] = [
         category: 'Tecnología',
         featured: true,
         productoraId: 'prod-1',
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: new Date().toISOString() as any,
+        updatedAt: new Date().toISOString() as any,
     },
     {
         id: '3',
         name: 'Stand Up Comedy Night',
         description: 'Una noche de risas con los mejores comediantes del país',
-        date: new Date('2026-04-20T20:00:00'),
+        date: '2026-04-20T20:00:00.000Z' as any,
         location: 'Teatro Colón',
         capacity: 500,
         status: 'publicado',
@@ -51,14 +51,14 @@ export const MOCK_EVENTS: Event[] = [
         category: 'Comedia',
         featured: false,
         productoraId: 'prod-2',
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: new Date().toISOString() as any,
+        updatedAt: new Date().toISOString() as any,
     },
     {
         id: '4',
         name: 'Festival de Rock Argentino',
         description: 'Festival con las mejores bandas de rock nacional',
-        date: new Date('2026-05-10T18:00:00'),
+        date: '2026-05-10T18:00:00.000Z' as any,
         location: 'Estadio Obras',
         capacity: 3000,
         status: 'pendiente',
@@ -66,14 +66,14 @@ export const MOCK_EVENTS: Event[] = [
         category: 'Música',
         featured: false,
         productoraId: 'prod-2',
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: new Date().toISOString() as any,
+        updatedAt: new Date().toISOString() as any,
     },
     {
         id: '5',
         name: 'Expo Arte Contemporáneo',
         description: 'Exhibición de arte contemporáneo con artistas locales',
-        date: new Date('2026-06-01T10:00:00'),
+        date: '2026-06-01T10:00:00.000Z' as any,
         location: 'Museo MALBA',
         capacity: 300,
         status: 'publicado',
@@ -81,14 +81,14 @@ export const MOCK_EVENTS: Event[] = [
         category: 'Arte',
         featured: true,
         productoraId: 'prod-1',
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: new Date().toISOString() as any,
+        updatedAt: new Date().toISOString() as any,
     },
     {
         id: '6',
         name: 'Torneo de Gaming',
         description: 'Competencia de esports con premios increíbles',
-        date: new Date('2026-06-15T14:00:00'),
+        date: '2026-06-15T14:00:00.000Z' as any,
         location: 'Arena Gaming Center',
         capacity: 800,
         status: 'publicado',
@@ -96,8 +96,8 @@ export const MOCK_EVENTS: Event[] = [
         category: 'Deportes',
         featured: false,
         productoraId: 'prod-1',
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: new Date().toISOString() as any,
+        updatedAt: new Date().toISOString() as any,
     },
 ];
 
@@ -106,6 +106,11 @@ export const MOCK_EVENTS: Event[] = [
  * Falls back to mock data if API fails
  */
 export async function getPublicEvents(): Promise<Event[]> {
+    // For now, return MOCK_EVENTS directly until PostgreSQL is configured
+    // Uncomment the API call below once backend is fully set up
+    return MOCK_EVENTS;
+    
+    /* TODO: Enable once PostgreSQL is configured
     try {
         const response = await api.get<Event[]>('/events/public');
 
@@ -120,12 +125,18 @@ export async function getPublicEvents(): Promise<Event[]> {
         console.error('Failed to fetch events:', error);
         return MOCK_EVENTS;
     }
+    */
 }
 
 /**
  * Fetch single event by ID
  */
 export async function getEventById(id: string): Promise<Event | null> {
+    // For now, use MOCK_EVENTS directly until PostgreSQL is configured
+    const mockEvent = MOCK_EVENTS.find((e) => e.id === id);
+    return mockEvent || null;
+    
+    /* TODO: Enable once PostgreSQL is configured
     try {
         const response = await api.get<Event>(`/events/${id}/public`);
 
@@ -141,6 +152,7 @@ export async function getEventById(id: string): Promise<Event | null> {
         const mockEvent = MOCK_EVENTS.find((e) => e.id === id);
         return mockEvent || null;
     }
+    */
 }
 
 /**

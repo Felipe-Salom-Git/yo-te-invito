@@ -73,8 +73,17 @@ export default function EventDetailPage() {
     }
 
     const eventDate = new Date(event.date);
-    const formattedDate = format(eventDate, "EEEE d 'de' MMMM, yyyy", { locale: es });
-    const formattedTime = format(eventDate, 'HH:mm', { locale: es });
+    
+    // Validate date
+    let formattedDate = 'Fecha por confirmar';
+    let formattedTime = '--:--';
+    
+    if (!isNaN(eventDate.getTime())) {
+        formattedDate = format(eventDate, "EEEE d 'de' MMMM, yyyy", { locale: es });
+        formattedTime = format(eventDate, 'HH:mm', { locale: es });
+    } else {
+        console.error('Invalid date for event:', event);
+    }
 
     return (
         <main className="min-h-screen bg-black">

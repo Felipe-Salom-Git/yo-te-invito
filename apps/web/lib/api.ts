@@ -72,12 +72,38 @@ class ApiClient {
                 headers,
             });
 
-            const data = await response.json();
+            // Check if response is JSON
+            const contentType = response.headers.get('content-type');
+            const isJson = contentType && contentType.includes('application/json');
+
+            let data: any;
+            
+            if (isJson) {
+                try {
+                    data = await response.json();
+                } catch (jsonError) {
+                    console.error('Failed to parse JSON:', jsonError);
+                    return {
+                        success: false,
+                        error: 'Invalid JSON response from server',
+                    };
+                }
+            } else {
+                // Non-JSON response (HTML error page, plain text, etc.)
+                const text = await response.text();
+                console.warn('Non-JSON response:', text.substring(0, 200));
+                return {
+                    success: false,
+                    error: response.ok
+                        ? 'Unexpected response format'
+                        : `Server error: ${response.status} ${response.statusText}`,
+                };
+            }
 
             if (!response.ok) {
                 return {
                     success: false,
-                    error: data.error || 'Something went wrong',
+                    error: data.error || data.message || 'Something went wrong',
                 };
             }
 

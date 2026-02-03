@@ -2,11 +2,7 @@
     "extends": "../../packages/tsconfig/nextjs.json",
     "compilerOptions": {
         "paths": {
-            "@/*": [
-                "./app/*",
-                "./components/*",
-                "./lib/*"
-            ]
+            "@/*": ["./*"]
         }
     },
     "include": [

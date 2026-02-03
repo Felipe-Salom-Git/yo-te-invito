@@ -175,9 +175,12 @@ export default function AdminEventsPage() {
                                         </div>
                                     </TableCell>
                                     <TableCell>
-                                        {format(new Date(event.date), "d 'de' MMM, yyyy", {
-                                            locale: es,
-                                        })}
+                                        {(() => {
+                                            if (!event.date) return 'Sin fecha';
+                                            const eventDate = new Date(event.date);
+                                            if (isNaN(eventDate.getTime())) return 'Fecha inválida';
+                                            return format(eventDate, "d 'de' MMM, yyyy", { locale: es });
+                                        })()}
                                     </TableCell>
                                     <TableCell>{event.location}</TableCell>
                                     <TableCell>{getStatusBadge(event.status)}</TableCell>

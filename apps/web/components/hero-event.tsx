@@ -13,7 +13,20 @@ interface HeroEventProps {
  * Hero Event - Netflix-style hero banner
  */
 export function HeroEvent({ event }: HeroEventProps) {
+    // Validate event object
+    if (!event || !event.id || !event.name || !event.date) {
+        console.error('Invalid or incomplete event:', event);
+        return null;
+    }
+
     const eventDate = new Date(event.date);
+    
+    // Validate date
+    if (isNaN(eventDate.getTime())) {
+        console.error('Invalid date for event:', event);
+        return null;
+    }
+    
     const formattedDate = format(eventDate, "d 'de' MMMM, yyyy", { locale: es });
     const formattedTime = format(eventDate, 'HH:mm', { locale: es });
 

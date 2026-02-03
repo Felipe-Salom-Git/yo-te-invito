@@ -126,7 +126,12 @@ export default function ProductoraEventDetailPage() {
                     <div>
                         <p className="text-sm text-gray-500">Fecha</p>
                         <p className="font-medium">
-                            {format(new Date(event.date), "d 'de' MMMM, yyyy", { locale: es })}
+                            {(() => {
+                                if (!event.date) return 'Sin fecha';
+                                const eventDate = new Date(event.date);
+                                if (isNaN(eventDate.getTime())) return 'Fecha inválida';
+                                return format(eventDate, "d 'de' MMMM, yyyy", { locale: es });
+                            })()}
                         </p>
                     </div>
                     <div>

@@ -33,7 +33,7 @@ export default function Home() {
     const eventsByCategory = getEventsByCategory(events);
 
     // Hero event (first featured or first event)
-    const heroEvent = featuredEvents[0] || events[0];
+    const heroEvent = featuredEvents[0] || events[0] || null;
 
     return (
         <main className="min-h-screen bg-black">
@@ -117,7 +117,9 @@ export default function Home() {
             {!loading && (
                 <>
                     {/* Hero Section */}
-                    {heroEvent && <HeroEvent event={heroEvent} />}
+                    {heroEvent && heroEvent.id && heroEvent.date && (
+                        <HeroEvent event={heroEvent} />
+                    )}
 
                     {/* Carousels */}
                     <div className="relative -mt-32 z-10 pb-16">

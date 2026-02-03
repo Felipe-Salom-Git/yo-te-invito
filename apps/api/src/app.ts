@@ -35,7 +35,14 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(logger);
-app.use(generalLimiter);
+
+// Only apply rate limiting in production or if explicitly enabled
+if (process.env.NODE_ENV === 'production' || process.env.ENABLE_RATE_LIMIT === 'true') {
+    app.use(generalLimiter);
+    console.log('✓ Rate limiting enabled');
+} else {
+    console.log('⚠ Rate limiting disabled (development mode)');
+}
 
 // Health check
 app.get('/health', (req, res) => {

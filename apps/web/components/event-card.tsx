@@ -13,7 +13,18 @@ interface EventCardProps {
  * Event Card - Netflix-style card with hover overlay
  */
 export function EventCard({ event }: EventCardProps) {
+    // Validate event object
+    if (!event || !event.id || !event.name || !event.date) {
+        return null;
+    }
+
     const eventDate = new Date(event.date);
+    
+    // Validate date
+    if (isNaN(eventDate.getTime())) {
+        return null;
+    }
+    
     const formattedDate = format(eventDate, "d 'de' MMMM, yyyy", { locale: es });
     const formattedTime = format(eventDate, 'HH:mm', { locale: es });
 
